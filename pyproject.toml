@@ -1,0 +1,26 @@
+[project]
+name = "agent-smith"
+version = "0.1.0"
+description = "Agentic framework that solves coding tasks by writing and running code."
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "mcp>=2.3.0",
+    "pydantic>=2",
+]
+
+[project.scripts]
+sandbox = "sandbox.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["sandbox", "core", "agent_mbpp", "agent_swebench"]
+
+[tool.pytest.ini_options]
+pythonpath = ["pruebas"]

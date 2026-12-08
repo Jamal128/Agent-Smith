@@ -1,6 +1,5 @@
 README.md
 pyproject.toml
-agent_mbpp/__init__.py
 agent_smith.egg-info/PKG-INFO
 agent_smith.egg-info/SOURCES.txt
 agent_smith.egg-info/dependency_links.txt
@@ -9,13 +8,16 @@ agent_smith.egg-info/requires.txt
 agent_smith.egg-info/top_level.txt
 agent_swebench/__init__.py
 core/__init__.py
+core/agent_loop.py
 core/code_extractor.py
+core/docker_manager.py
 core/llm_client.py
 core/schemas.py
 sandbox/__init__.py
 sandbox/cli.py
 sandbox/config.py
 sandbox/executor.py
+sandbox/mcp_client.py
 sandbox/security.py
 sandbox/worker.py
 tests/test_executor.py

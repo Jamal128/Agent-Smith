@@ -4,5 +4,5 @@ Version: 0.1.0
 Summary: Agentic framework that solves coding tasks by writing and running code.
 Requires-Python: <3.11,>=3.10
 Description-Content-Type: text/markdown
-Requires-Dist: mcp>=2.3.0
+Requires-Dist: mcp<2,>=1.2
 Requires-Dist: pydantic>=2

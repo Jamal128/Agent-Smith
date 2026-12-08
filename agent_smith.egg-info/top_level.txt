@@ -1,4 +1,2 @@
-agent_mbpp
-agent_swebench
 core
 sandbox

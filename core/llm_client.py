@@ -1,15 +1,23 @@
+"""Multi-provider OpenAI-compatible HTTP client with key rotation and smart rate-limit backoff."""
+
+from __future__ import annotations
+
 import os
-import time
 import random
+import re
+import time
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
+
 import httpx
 from dotenv import load_dotenv
+
+_RETRY_IN_SECONDS_RE = re.compile(r"try again in\s+([0-9]+(?:\.[0-9]+)?)\s*s", re.IGNORECASE)
 
 
 @dataclass
 class LLMResponse:
-    """Normalized response returned by LLMClient.generate()."""
+    """Normalized response returned by :meth:`LLMClient.generate`."""
 
     content: str
     input_tokens: int
@@ -26,13 +34,15 @@ class LLMClientError(Exception):
 
 
 def _infer_env_prefixes(api_url: str) -> List[str]:
-    """Map a provider base URL to candidate environment variable prefixes."""
+    """Map a provider base URL to its expected environment variable names."""
     url = api_url.lower()
     mapping = [
-        ("openrouter.ai", ["OPENROUTER_API_KEY"]),
+        ("openrouter.ai", ["OPENROUTER_API_KEY_1", "OPENROUTER_API_KEY_2"]),
         ("groq.com", ["GROQ_API_KEY"]),
         ("generativelanguage.googleapis.com", ["GEMINI_API_KEY", "GOOGLE_API_KEY"]),
         ("mistral.ai", ["MISTRAL_API_KEY"]),
+        ("cohere.com", ["COHERE_API_KEY"]),
+        ("cohere.ai", ["COHERE_API_KEY"]),
         ("together.xyz", ["TOGETHER_API_KEY"]),
         ("fireworks.ai", ["FIREWORKS_API_KEY"]),
         ("perplexity.ai", ["PERPLEXITY_API_KEY"]),
@@ -42,31 +52,33 @@ def _infer_env_prefixes(api_url: str) -> List[str]:
     for domain, prefixes in mapping:
         if domain in url:
             return prefixes + ["LLM_API_KEY"]
-    return ["LLM_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY"]
+    return ["LLM_API_KEY"]
 
 
 def load_api_keys_for_url(api_url: str, env_file: Optional[str] = None) -> List[str]:
-    """Load and deduplicate one or multiple API keys for the given provider URL."""
+    """Load and deduplicate one or multiple API keys for the given provider URL.
+
+    Supports both comma-separated values (``KEY="k1,k2"``) and numbered
+    variables (``KEY_1``, ``KEY_2``, ..., ``KEY_20``).
+    """
     if env_file:
         load_dotenv(env_file, override=True)
     else:
-        load_dotenv(override=False)
+        load_dotenv(override=True)
 
     prefixes = _infer_env_prefixes(api_url)
     keys: List[str] = []
 
     for prefix in prefixes:
-        # 1. Standard or comma-separated variable (e.g., GROQ_API_KEY="k1,k2")
         raw = os.getenv(prefix, "").strip()
         if raw:
             for item in raw.split(","):
-                cleaned = item.strip()
+                cleaned = item.strip().strip('"').strip("'")
                 if cleaned and cleaned not in keys:
                     keys.append(cleaned)
 
-        # 2. Numbered variables (e.g., GROQ_API_KEY_1, GROQ_API_KEY_2, ...)
         for idx in range(1, 21):
-            numbered = os.getenv(f"{prefix}_{idx}", "").strip()
+            numbered = os.getenv(f"{prefix}_{idx}", "").strip().strip('"').strip("'")
             if numbered and numbered not in keys:
                 keys.append(numbered)
 
@@ -74,6 +86,24 @@ def load_api_keys_for_url(api_url: str, env_file: Optional[str] = None) -> List[
             break
 
     return keys
+
+
+def _parse_retry_delay(response: httpx.Response) -> Optional[float]:
+    """Extract server-suggested wait seconds from ``Retry-After`` header or error body."""
+    retry_after = response.headers.get("retry-after", "").strip()
+    if retry_after:
+        try:
+            return max(0.5, float(retry_after))
+        except ValueError:
+            pass
+
+    match = _RETRY_IN_SECONDS_RE.search(response.text)
+    if match:
+        try:
+            return max(0.5, float(match.group(1)))
+        except ValueError:
+            pass
+    return None
 
 
 class LLMClient:
@@ -98,7 +128,9 @@ class LLMClient:
         self.max_retries = max_retries
         self.temperature = temperature
 
-        self.api_keys = api_keys if api_keys is not None else load_api_keys_for_url(self.api_url, env_file)
+        self.api_keys = (
+            api_keys if api_keys is not None else load_api_keys_for_url(self.api_url, env_file)
+        )
         if not self.api_keys:
             prefixes = ", ".join(_infer_env_prefixes(self.api_url))
             raise ValueError(
@@ -130,7 +162,7 @@ class LLMClient:
             "temperature": self.temperature,
         }
         if stops:
-            payload["stop"] = stops[:4]  # Most providers cap stop sequences at 4
+            payload["stop"] = stops[:4]
         if max_tokens is not None:
             payload["max_tokens"] = max_tokens
 
@@ -144,11 +176,11 @@ class LLMClient:
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             }
-            # Optional recommended headers for OpenRouter ranking/routing
             if "openrouter.ai" in self.api_url.lower():
                 headers["HTTP-Referer"] = "https://github.com/42-agent-smith"
                 headers["X-Title"] = "Agent Smith"
 
+            suggested_wait: Optional[float] = None
             try:
                 response = self._client.post(endpoint, headers=headers, json=payload)
 
@@ -179,8 +211,8 @@ class LLMClient:
 
                 elif response.status_code in self.RETRYABLE_STATUS_CODES:
                     last_error = f"HTTP {response.status_code}: {response.text[:300]}"
+                    suggested_wait = _parse_retry_delay(response)
                 else:
-                    # Non-retryable client error (e.g., 400 invalid model or context length exceeded)
                     raise LLMClientError(
                         f"Non-retryable HTTP {response.status_code} from {endpoint}: {response.text[:400]}"
                     )
@@ -190,10 +222,16 @@ class LLMClient:
 
             if attempt < self.max_retries:
                 retries += 1
-                # If we haven't cycled through all available keys yet, rotate immediately with minimal delay;
-                # once all keys have been tried, back off exponentially with jitter.
-                cycle = attempt // max(1, len(self.api_keys))
-                backoff = min(15.0, (0.5 * (2**cycle)) + random.uniform(0.05, 0.3))
+                num_keys = max(1, len(self.api_keys))
+                # Rotate immediately if another unused key is available; once all keys
+                # have been tried in a cycle, honor the server's Retry-After window.
+                if attempt + 1 < num_keys:
+                    backoff = random.uniform(0.1, 0.35)
+                elif suggested_wait is not None:
+                    backoff = min(30.0, suggested_wait + random.uniform(0.3, 0.8))
+                else:
+                    cycle = attempt // num_keys
+                    backoff = min(20.0, (1.0 * (2**cycle)) + random.uniform(0.1, 0.5))
                 time.sleep(backoff)
 
         raise LLMClientError(

@@ -1,0 +1,139 @@
+{
+  "default_mbpp":  "openrouter_nemotron-3-ultra",
+  "default_swebench": "command-a-03-2025",
+  "fallback_order": [
+    "openrouter-nemotron-3.5",
+	"north-mini-code-1-0",
+	"muse-ember-1.1",
+	"openrouter_nemotron-3-ultra",
+	"gemini-3.5-flash-lite",
+	"gemini-3.1-flash-lite",
+	"command-a-03-2025",
+	"gemma-4-31b-it",
+	"openrouter-particle-1",
+    "openrouter-ernie-5.5",
+    "gemini-3-flash-preview"
+  ],
+  "models": {
+    "openrouter-nemotron-3.5": {
+      "provider": "OpenRouter",
+      "provider_url": "https://openrouter.ai/api/v1",
+      "model_name": "nvidia/nemotron-3.5-super-vl:free",
+      "env_var": "OPENROUTER_API_KEY_1",
+      "is_reasoning": false,
+      "max_tokens_per_step": 750,
+      "recommended_benchmarks": ["mbpp", "swebench"],
+      "notes": "Muy baja latencia y sin tokens ocultos de razonamiento; ideal como default para MBPP."
+    },
+	"openrouter_nemotron-3-ultra": {
+      "provider": "OpenRouter",
+      "provider_url": "https://openrouter.ai/api/v1",
+      "model_name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "env_var": "OPENROUTER_API_KEY_2",
+      "is_reasoning": false,
+      "max_tokens_per_step": 750,
+      "recommended_benchmarks": ["mbpp", "swebench"],
+      "notes": "Muy baja latencia y sin tokens ocultos de razonamiento; ideal como default para MBPP."
+    },
+    "openrouter-ernie-5.5": {
+      "provider": "OpenRouter",
+      "provider_url": "https://openrouter.ai/api/v1",
+      "model_name": "baidu/ernie-5.5-flash-preview:free",
+      "env_var": "OPENROUTER_API_KEY_1",
+      "is_reasoning": false,
+      "max_tokens_per_step": 1100,
+      "recommended_benchmarks": ["mbpp", "swebench"],
+      "notes": "MoE rapido (14B activos, 106 tok/s) con contexto de 1M y soporte nativo de tool-calling."
+    },
+    "openrouter-particle-1": {
+      "provider": "OpenRouter",
+      "provider_url": "https://openrouter.ai/api/v1",
+      "model_name": "particle-ai/particle-1:free",
+      "env_var": "OPENROUTER_API_KEY_2",
+      "is_reasoning": false,
+      "max_tokens_per_step": 850,
+      "recommended_benchmarks": ["mbpp", "swebench"],
+      "notes": "Modelo gratuito ligero y rapido; util para MBPP y diversificar cuota en OpenRouter."
+    },
+    "muse-ember-1.1": {
+      "provider": "OpenRouter",
+      "provider_url": "https://openrouter.ai/api/v1",
+      "model_name": "meta/muse-ember-1.1:free",
+      "env_var": "OPENROUTER_API_KEY_2",
+      "is_reasoning": true,
+      "max_tokens_per_step": 2200,
+      "recommended_benchmarks": ["swebench"],
+      "notes": "Modelo frontier-reasoning (550B MoE / 55B activos); recomendado para SWE-bench (10k output budget)."
+    },
+    "gemini-3.5-flash-lite": {
+      "provider": "Google AI Studio",
+      "provider_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model_name": "gemini-3.5-flash-lite",
+      "env_var": "GEMINI_API_KEY",
+      "is_reasoning": false,
+      "max_tokens_per_step": 800,
+      "recommended_benchmarks": ["mbpp", "swebench"],
+      "notes": "El mas rapido y ligero de la serie 3.5; excelente relacion velocidad/tokens en MBPP."
+    },
+	"gemini-3.8-flash": {
+      "provider": "Google AI Studio",
+      "provider_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model_name": "gemini-3.8-flash",
+      "env_var": "GEMINI_API_KEY",
+      "is_reasoning": false,
+      "max_tokens_per_step": 800,
+      "recommended_benchmarks": ["mbpp", "swebench"],
+      "notes": "El mas rapido y ligero de la serie 3.5; excelente relacion velocidad/tokens en MBPP."
+    },
+    "gemini-3.1-flash-lite": {
+      "provider": "Google AI Studio",
+      "provider_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model_name": "gemini-3.1-flash-lite",
+      "env_var": "GEMINI_API_KEY",
+      "is_reasoning": false,
+      "max_tokens_per_step": 800,
+      "recommended_benchmarks": ["mbpp", "swebench"],
+      "notes": "Modelo compacto de baja latencia; buen candidato para MBPP y rondas rapidas."
+    },
+    "gemma-4-31b-it": {
+      "provider": "Google AI Studio",
+      "provider_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model_name": "gemma-4-31b-it",
+      "env_var": "GEMINI_API_KEY",
+      "is_reasoning": true,
+      "max_tokens_per_step": 800,
+      "recommended_benchmarks": ["mbpp"],
+      "notes": "Optimizado para generacion de codigo y flujos agenticos multipaso con menor consumo de turnos."
+    },
+    "gemini-3-flash-preview": {
+      "provider": "Google AI Studio",
+      "provider_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model_name": "gemini-3-flash-preview",
+      "env_var": "GEMINI_API_KEY",
+      "is_reasoning": true,
+      "max_tokens_per_step": 2200,
+      "recommended_benchmarks": ["swebench"],
+      "notes": "Ventana de 1M tokens con razonamiento activo; ideal para explorar repositorios complejos en SWE-bench."
+    },
+	"command-a-03-2025": {
+      "provider": "Cohere",
+      "provider_url": "https://api.cohere.ai/compatibility/v1",
+      "model_name": "command-a-03-2025",
+      "env_var": "COHERE_API_KEY",
+      "is_reasoning": true,
+      "max_tokens_per_step": 2200,
+      "recommended_benchmarks": ["swebench"],
+      "notes": "Ventana de 1M tokens con razonamiento activo; ideal para explorar repositorios complejos en SWE-bench."
+    },
+	"north-mini-code-1-0": {
+      "provider": "Cohere",
+      "provider_url": "https://api.cohere.ai/compatibility/v1",
+      "model_name": "north-mini-code-1-0",
+      "env_var": "COHERE_API_KEY",
+      "is_reasoning": true,
+      "max_tokens_per_step": 2200,
+      "recommended_benchmarks": ["swebench"],
+      "notes": "Ventana de 1M tokens con razonamiento activo; ideal para explorar repositorios complejos en SWE-bench."
+    }
+  }
+}

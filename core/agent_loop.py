@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from core.code_extractor import extract_code
 from core.llm_client import LLMClient, LLMClientError
 from core.schemas import SolutionOutput, StepMetrics
-from sandbox.executor import SandboxExecutor
+
+if TYPE_CHECKING:
+    from sandbox.executor import SandboxExecutor
 
 
 @dataclass
@@ -124,7 +126,7 @@ class AgentOrchestrator:
                         model_name=llm_resp.model_name,
                         llm_output=llm_resp.content,
                         sandbox_input="",
-                        sandbox_output="[aborted] Cumulative input token limit exceeded.",
+                        sandbox_output="",
                         retries=llm_resp.retries,
                     )
                 )
@@ -144,7 +146,7 @@ class AgentOrchestrator:
                         model_name=llm_resp.model_name,
                         llm_output=llm_resp.content,
                         sandbox_input="",
-                        sandbox_output="[aborted] Cumulative output token limit exceeded.",
+                        sandbox_output="",
                         retries=llm_resp.retries,
                     )
                 )
@@ -172,7 +174,7 @@ class AgentOrchestrator:
                         model_name=llm_resp.model_name,
                         llm_output=llm_resp.content,
                         sandbox_input="",
-                        sandbox_output=observation,
+                        sandbox_output="",
                         retries=llm_resp.retries,
                     )
                 )

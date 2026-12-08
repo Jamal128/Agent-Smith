@@ -118,22 +118,28 @@ class SandboxExecutor:
             return self._mcp_client.exposed_callable_names
         return []
 
-    def generate_manual(self) -> str:
+    def generate_manual(self, compact: bool = False) -> str:
         """Build the dynamic sandbox manual describing built-ins and connected MCP tools."""
-        lines: List[str] = [
-            "## Sandbox Environment Manual",
-            (
-                "You execute Python code inside a stateful sandbox where variables persist "
-                "across steps unless a timeout or crash restarts the worker."
-            ),
-            f"- Authorized imports: {', '.join(self.config.authorized_imports)}",
-            f"- Allowed filesystem directories: {', '.join(self.config.allowed_directories)}",
-            f"- Execution timeout per step: {self.config.max_execution_time_seconds}s",
-            "",
-            "### Built-in Completion Function",
-            "- `final_answer(answer: str)`",
-            "  Call this function once you have the final solution string to finish the task.",
-        ]
+        if compact:
+            lines: List[str] = [
+                "## Sandbox & Tools Manual",
+                "Execute Python code in a stateful sandbox. Call `final_answer(answer: str)` when done.",
+            ]
+        else:
+            lines = [
+                "## Sandbox Environment Manual",
+                (
+                    "You execute Python code inside a stateful sandbox where variables persist "
+                    "across steps unless a timeout or crash restarts the worker."
+                ),
+                f"- Authorized imports: {', '.join(self.config.authorized_imports)}",
+                f"- Allowed filesystem directories: {', '.join(self.config.allowed_directories)}",
+                f"- Execution timeout per step: {self.config.max_execution_time_seconds}s",
+                "",
+                "### Built-in Completion Function",
+                "- `final_answer(answer: str)`",
+                "  Call this function once you have the final solution string to finish the task.",
+            ]
 
         if self._mcp_client is not None:
             mcp_doc = self._mcp_client.build_manual()
